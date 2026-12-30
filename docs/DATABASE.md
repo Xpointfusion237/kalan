@@ -32,6 +32,7 @@ Fuseau par défaut : Africa/Abidjan
 3. `20261230192550_policy_and_foreign_key_index_hardening`
 4. `20261230192609_remaining_tenant_indexes`
 5. `20261230192828_fix_nullable_teacher_assignment` — correction de la suppression d'une affectation d'enseignant sans toucher à l'identifiant de l'établissement.
+6. `20261230193000_restrict_financial_and_payroll_client_writes` — les paiements sont créés en attente et leur confirmation, ainsi que les écritures de paie, sont réservées au backend.
 
 ## Contrôles de performance
 
