@@ -16,7 +16,7 @@ Plateforme de gestion scolaire multi-établissements, du préscolaire au seconda
 - Dépôt GitHub : https://github.com/Xpointfusion237/kalan
 - Projet Supabase : `KALAN` — région `eu-west-3` (Paris).
 - Projet Supabase précédent `weli` : mis en pause.
-- Cloudflare : compte sélectionné et contrôlé ; le Worker KALAN et sa liaison GitHub restent à déployer/configurer.
+- Cloudflare : liaison GitHub Workers Builds enregistrée pour le Worker `kalan-app` ; le premier build est en attente, donc aucune URL publique n'est encore confirmée.
 
 ## Base de données initialisée
 
