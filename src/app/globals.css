@@ -54,3 +54,10 @@ a { color: inherit; text-decoration: none; }
 .info-card h3 { margin: 0 0 9px; font: 700 17px Manrope, sans-serif; }
 .logout { padding: 9px 13px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); cursor: pointer; }
 @media (max-width: 800px) { .shell { grid-template-columns: 1fr; } .brand-panel { min-height: 300px; padding: 28px; } .brand-copy { padding: 35px 0; } .brand-copy h1 { font-size: 38px; } .brand-foot { display: none; } .dashboard { grid-template-columns: 1fr; } .sidebar { display: none; } .topbar { height: 65px; padding: 0 18px; } .content { padding: 30px 18px; } }
+.setup-form { margin-top: 22px; }
+.setup-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.setup-form .field { margin-bottom: 12px; }
+.setup-form .primary-btn { max-width: 420px; }
+.setup-hint { margin: 13px 0 0; color: var(--muted); font-size: 12px; }
+.setup-success { margin-top: 22px; padding: 13px 16px; border: 1px solid #a8dfc1; border-radius: 10px; color: #17643b; background: #effaf3; font-size: 14px; }
+@media (max-width: 600px) { .setup-fields { grid-template-columns: 1fr; gap: 0; } .setup-form .primary-btn { max-width: none; } }
