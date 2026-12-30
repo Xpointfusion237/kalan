@@ -31,7 +31,7 @@ Fuseau par défaut : Africa/Abidjan
 2. `20261230192506_private_storage_and_role_policy_hardening`
 3. `20261230192550_policy_and_foreign_key_index_hardening`
 4. `20261230192609_remaining_tenant_indexes`
-5. `fix_nullable_teacher_assignment` — correction de la suppression d'une affectation d'enseignant sans toucher à l'identifiant de l'établissement.
+5. `20261230192828_fix_nullable_teacher_assignment` — correction de la suppression d'une affectation d'enseignant sans toucher à l'identifiant de l'établissement.
 
 ## Contrôles de performance
 
