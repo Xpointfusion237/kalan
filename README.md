@@ -4,35 +4,50 @@ Plateforme de gestion scolaire multi-établissements, du préscolaire au seconda
 
 ## Architecture retenue
 
-- **Frontend** : Next.js, React et TypeScript.
-- **Backend managé** : Supabase (PostgreSQL, Auth, Storage et Edge Functions).
-- **Hébergement applicatif et protection** : Cloudflare Workers.
-- **Sécurité des données** : Row Level Security (RLS), contrôle d'accès par rôle et isolation par établissement.
-- **Langues** : français, anglais et arabe (RTL).
+- **Application** : Next.js 16, React 19 et TypeScript.
+- **Authentification et données** : Supabase Auth et PostgreSQL.
+- **Stockage** : Supabase Storage, buckets privés.
+- **Hébergement cible** : Cloudflare Workers via OpenNext.
+- **Sécurité** : RLS, rôles par établissement et séparation stricte des documents sensibles.
+- **Langues prévues** : français, anglais et arabe (RTL).
 
-## Modules prévus
+## Environnements
 
-- Administration des établissements, utilisateurs et rôles.
-- Dossiers des élèves : photos, pièces administratives, inscriptions et historique.
-- Dossiers du personnel : photos, contrats, qualifications et historique.
-- Gestion pédagogique : classes, matières, emplois du temps, absences, notes et bulletins.
-- Gestion financière : frais scolaires, paiements, reçus, impayés et rapports.
-- Ressources humaines : contrats, congés, salaires, primes, retenues et bulletins de paie.
-- Services : cantine, transport, bibliothèque et communication avec les familles.
+- Dépôt GitHub : https://github.com/Xpointfusion237/kalan
+- Projet Supabase : `KALAN` — région `eu-west-3` (Paris).
+- Projet Supabase précédent `weli` : mis en pause.
+- Cloudflare : compte sélectionné et contrôlé ; le Worker KALAN et sa liaison GitHub restent à déployer/configurer.
 
-## Principes de sécurité
+## Base de données initialisée
 
-- Chaque donnée métier est rattachée à un établissement.
-- RLS est activé sur toutes les tables exposées.
-- Les documents et photos sont stockés dans des espaces privés.
-- Aucune clé secrète ou clé de service n'est enregistrée dans le dépôt.
-- Les opérations financières sensibles sont validées côté serveur.
-- Les données de démonstration sont séparées des données réelles.
+Les tables de base couvrent :
+- établissements, profils et rôles ;
+- années scolaires, classes et inscriptions ;
+- élèves, responsables légaux et personnel ;
+- matières, évaluations, notes et présences ;
+- factures, paiements et moyens de paiement ivoiriens ;
+- périodes de paie, bulletins de salaire et documents.
 
-## État du projet
+RLS est activé sur les 20 tables publiques. Les analyses de sécurité Supabase ne remontent actuellement aucune alerte. Les documents sont séparés dans trois buckets privés : `kalan-student-files`, `kalan-staff-private` et `kalan-payroll-private`.
 
-Initialisation du dépôt et documentation d'architecture. Les environnements Supabase et Cloudflare ne sont pas encore configurés et aucune donnée réelle ne doit être ajoutée à ce stade.
+Voir `docs/DATABASE.md` pour les détails de la base et les migrations appliquées.
 
-## Développement
+## Application
 
-Le développement et les changements d'infrastructure seront réalisés après validation des comptes et environnements associés. Voir `docs/ARCHITECTURE.md` et `docs/SECURITY.md`.
+Le dépôt contient le premier socle Next.js :
+- écran de connexion par e-mail/mot de passe ;
+- client Supabase navigateur et serveur ;
+- actualisation des sessions ;
+- page d'accueil protégée du tableau de bord ;
+- configuration OpenNext et Wrangler pour Cloudflare Workers.
+
+Les identifiants publics Supabase sont à renseigner dans les variables d'environnement de déploiement. Aucune clé secrète n'est versionnée dans Git.
+
+## Étapes restantes avant mise en service
+
+1. Créer le compte propriétaire initial et rattacher le premier établissement via une procédure serveur sécurisée.
+2. Connecter le dépôt à Cloudflare Workers Builds et déployer le Worker `kalan-app`.
+3. Configurer les variables de production et vérifier l'authentification de bout en bout.
+4. Ajouter les modules métier, tests automatisés, sauvegardes et procédures de restauration.
+
+Aucune donnée réelle d'élève ou de personnel ne doit être importée avant les tests d'accès et de confidentialité.
