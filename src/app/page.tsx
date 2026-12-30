@@ -9,15 +9,18 @@ export default function HomePage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setNotice("");
     setLoading(true);
     try {
       const supabase = createClient();
-      const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
+      const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (authError) throw authError;
       router.replace("/dashboard");
       router.refresh();
@@ -25,6 +28,27 @@ export default function HomePage() {
       setError(err instanceof Error ? err.message : "Connexion impossible. Vérifiez vos identifiants.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handlePasswordReset() {
+    setError("");
+    setNotice("");
+    if (!email.trim()) {
+      setError("Saisissez votre adresse e-mail pour recevoir un lien de réinitialisation.");
+      return;
+    }
+    setResetLoading(true);
+    try {
+      const supabase = createClient();
+      const redirectTo = new URL("/auth/callback?next=/auth/reset-password", window.location.origin).toString();
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+      if (resetError) throw resetError;
+      setNotice("Si cette adresse correspond à un compte, un lien de réinitialisation vient d'être envoyé. Vérifiez votre boîte de réception et vos courriers indésirables.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Impossible d'envoyer le lien de réinitialisation.");
+    } finally {
+      setResetLoading(false);
     }
   }
 
@@ -54,7 +78,11 @@ export default function HomePage() {
               <input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Votre mot de passe" />
             </div>
             <button className="primary-btn" type="submit" disabled={loading}>{loading ? "Connexion..." : "Se connecter"}</button>
+            <button type="button" onClick={handlePasswordReset} disabled={resetLoading} style={{ width: "100%", marginTop: 14, border: 0, background: "transparent", color: "var(--blue)", cursor: "pointer", fontWeight: 600 }}>
+              {resetLoading ? "Envoi en cours..." : "Mot de passe oublié ?"}
+            </button>
             {error && <p className="form-error" role="alert">{error}</p>}
+            {notice && <p role="status" style={{ marginTop: 14, padding: 12, borderRadius: 9, color: "#176044", background: "#eaf8f0", fontSize: 13, lineHeight: 1.6 }}>{notice}</p>}
           </form>
           <p className="form-note">L’accès est réservé aux utilisateurs autorisés par leur établissement. Si vous n’avez pas encore de compte, contactez l’administrateur KALAN.</p>
         </div>
