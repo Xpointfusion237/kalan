@@ -7,10 +7,6 @@ create table if not exists private.platform_owners (
 
 revoke all on table private.platform_owners from public, anon, authenticated;
 
-insert into private.platform_owners (user_id)
-values ('3747c33d-20b1-4b4f-bc2b-1ce5edb055d7'::uuid)
-on conflict (user_id) do nothing;
-
 create or replace function public.platform_create_school(p_name text, p_city text)
 returns uuid
 language plpgsql
