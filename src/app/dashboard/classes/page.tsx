@@ -30,7 +30,7 @@ async function saveClassSubjectsAction(formData: FormData) {
     .select("school_id, role")
     .eq("user_id", user.id)
     .eq("is_active", true)
-    .in("role", ["owner", "admin", "director", "secretary"])
+    .in("role", ["owner", "admin", "director"])
     .limit(1)
     .maybeSingle();
 
