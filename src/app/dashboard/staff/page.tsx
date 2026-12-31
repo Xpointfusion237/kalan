@@ -80,6 +80,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
         <Link className="nav-item" href="/dashboard/academic">Année et matières</Link>
         <span className="nav-item">Élèves</span>
         <Link className="nav-item active" href="/dashboard/staff">Personnel</Link>
+        <Link className="nav-item" href="/dashboard/teaching">Enseignants et affectations</Link>
         <span className="nav-item">Pédagogie</span>
         <span className="nav-item">Finances</span>
         <span className="nav-item">Ressources humaines</span>
