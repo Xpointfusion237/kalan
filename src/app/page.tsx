@@ -8,6 +8,7 @@ export default function HomePage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
@@ -75,7 +76,27 @@ export default function HomePage() {
             </div>
             <div className="field">
               <label htmlFor="password">Mot de passe</label>
-              <input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Votre mot de passe" />
+              <div style={{ position: "relative" }}>
+                <input id="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Votre mot de passe" style={{ paddingRight: 48, width: "100%" }} />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                  aria-pressed={showPassword}
+                  title={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                  style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", display: "grid", placeItems: "center", width: 32, height: 32, padding: 0, border: 0, background: "transparent", color: "var(--muted, #64748b)", cursor: "pointer" }}
+                >
+                  {showPassword ? (
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M3 3l18 18" /><path d="M10.6 10.6a2 2 0 002.8 2.8" /><path d="M9.9 5.2A10.8 10.8 0 0112 5c5.5 0 9 7 9 7a15.7 15.7 0 01-3.1 3.8" /><path d="M6.2 6.2C4.1 7.6 3 12 3 12s3.5 7 9 7a10.7 10.7 0 004-.8" />
+                    </svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z" /><circle cx="12" cy="12" r="3" />
+                    </svg>
+                  )}
+                </button>
+              </div>
             </div>
             <button className="primary-btn" type="submit" disabled={loading}>{loading ? "Connexion..." : "Se connecter"}</button>
             <button type="button" onClick={handlePasswordReset} disabled={resetLoading} style={{ width: "100%", marginTop: 14, border: 0, background: "transparent", color: "var(--blue)", cursor: "pointer", fontWeight: 600 }}>
