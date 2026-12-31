@@ -207,7 +207,8 @@ export default async function AcademicPage({
           <p className="muted">{school?.name ?? "Établissement"} · {school?.address ?? "Côte d’Ivoire"}</p>
 
           {params.year === "created" && <div className="setup-success" role="status">La nouvelle année scolaire et ses trois trimestres ont été enregistrés. KALAN l’activera automatiquement à sa date de début.</div>}
-          {params.year === "updated" && <div className="setup-success" role="status">Les dates de l’année scolaire ont été mises à jour.</div>}{}
+          {params.year === "updated" && <div className="setup-success" role="status">Les dates de l’année scolaire ont été mises à jour.</div>}
+          {}
           {params.year === "invalid" && <div className="form-error" role="alert">Vérifiez le nom et les dates : chaque trimestre doit être compris dans les dates de l’année scolaire.</div>}
           {params.year === "failed" && <div className="form-error" role="alert">L’enregistrement n’a pas abouti. Vérifiez les dates et les droits de votre compte.</div>}
 
