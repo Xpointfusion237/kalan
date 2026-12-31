@@ -26,13 +26,28 @@ export default async function ClassesPage() {
 
   if (!membership) redirect("/dashboard");
 
-  const { data: classrooms, error } = await supabase
-    .from("classrooms")
-    .select("id, name, education_level, section, capacity")
-    .eq("school_id", membership.school_id)
-    .order("education_level")
-    .order("name")
-    .order("section");
+  const [{ data: classrooms, error }, { data: classSubjects, error: subjectsError }] = await Promise.all([
+    supabase
+      .from("classrooms")
+      .select("id, name, education_level, section, capacity")
+      .eq("school_id", membership.school_id)
+      .order("education_level")
+      .order("name")
+      .order("section"),
+    supabase
+      .from("class_subjects")
+      .select("classroom_id, subject:subjects(name, code)")
+      .eq("school_id", membership.school_id)
+  ]);
+
+  const subjectsByClass = new Map<string, { name: string; code: string | null }[]>();
+  for (const row of classSubjects ?? []) {
+    const subject = row.subject as unknown as { name: string; code: string | null } | null;
+    if (!subject) continue;
+    const current = subjectsByClass.get(row.classroom_id) ?? [];
+    current.push(subject);
+    subjectsByClass.set(row.classroom_id, current);
+  }
 
   const grouped = levelOrder.map((level) => ({
     key: level,
@@ -71,6 +86,7 @@ export default async function ClassesPage() {
             <div><strong>Classes préparées</strong><p className="muted">Structure scolaire de référence, modifiable selon l’offre réelle de l’établissement.</p></div>
           </div>
           {error && <div className="form-error">Impossible de charger les classes. Actualisez la page.</div>}
+          {subjectsError && <div className="form-error">Les matières des classes n’ont pas pu être chargées.</div>}
           {!classrooms?.length && !error && <div className="info-card">Aucune classe n’est encore configurée.</div>}
           <div className="class-groups">
             {grouped.map((group) => (
@@ -80,18 +96,24 @@ export default async function ClassesPage() {
                   <span className="class-count">{group.items.length} classes</span>
                 </div>
                 <div className="class-grid">
-                  {group.items.map((item) => (
-                    <div className="class-tile" key={item.id}>
-                      <strong>{item.name}</strong>
-                      {item.section && <span>{item.section === "Collège" ? "Collège" : `Série ${item.section}`}</span>}
-                      {!item.section && <span>Classe standard</span>}
-                    </div>
-                  ))}
+                  {group.items.map((item) => {
+                    const subjects = subjectsByClass.get(item.id) ?? [];
+                    return (
+                      <div className="class-tile" key={item.id}>
+                        <strong>{item.name}</strong>
+                        {item.section && <span>{item.section === "Collège" ? "Collège" : `Série ${item.section}`}</span>}
+                        {!item.section && <span>Classe standard</span>}
+                        <small style={{ display: "block", marginTop: "8px", lineHeight: 1.5 }}>
+                          {subjects.length ? `Matières : ${subjects.map((subject) => subject.name).join(" · ")}` : "Aucune matière affectée"}
+                        </small>
+                      </div>
+                    );
+                  })}
                 </div>
               </section>
             ))}
           </div>
-          <p className="setup-hint">Les effectifs, capacités, affectations d’enseignants et matières seront configurés dans les étapes suivantes. Aucune donnée d’élève n’a été créée.</p>
+          <p className="setup-hint">Les matières affectées sont affichées pour chaque classe. Les effectifs et affectations d’enseignants seront configurés dans les étapes suivantes. Aucune donnée d’élève n’a été créée.</p>
         </div>
       </section>
     </main>
