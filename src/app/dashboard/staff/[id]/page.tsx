@@ -1,5 +1,3 @@
-"use server";
-
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -12,6 +10,7 @@ const PHOTO_TYPES: Record<string, string> = {
 };
 
 async function uploadStaffDocument(formData: FormData) {
+  "use server";
   const staffId = String(formData.get("staff_id") ?? "");
   const kind = String(formData.get("kind") ?? "");
   const fileValue = formData.get("file");
