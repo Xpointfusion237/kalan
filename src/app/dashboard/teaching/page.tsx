@@ -97,6 +97,7 @@ export default async function TeachingPage({ searchParams }: {
         <span className="nav-item">Élèves</span>
         <Link className="nav-item" href="/dashboard/staff">Personnel</Link>
         <Link className="nav-item active" href="/dashboard/teaching">Enseignants et affectations</Link>
+        <Link className="nav-item" href="/dashboard/timetable">Emploi du temps</Link>
       </aside>
       <section className="main-area">
         <header className="topbar"><span className="user-chip">{user.email}</span><Link className="logout" href="/dashboard">Retour au tableau de bord</Link></header>
