@@ -13,6 +13,60 @@ const levelLabels: Record<string, string> = {
 const levelOrder = ["preschool", "primary", "secondary", "other"];
 
 
+async function createSubjectAction(formData: FormData) {
+  "use server";
+
+  const name = String(formData.get("name") ?? "").trim();
+  const rawCode = String(formData.get("code") ?? "").trim();
+  const targetLevels = [...new Set(formData.getAll("target_levels").map(String))]
+    .filter((level) => ["preschool", "primary", "secondary"].includes(level));
+  const code = rawCode ? rawCode.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 16) : null;
+
+  if (!name || name.length > 100 || targetLevels.length === 0 || (rawCode && !code)) {
+    redirect("/dashboard/classes?catalog=invalid");
+  }
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/");
+
+  const { data: membership } = await supabase
+    .from("school_memberships")
+    .select("school_id, role")
+    .eq("user_id", user.id)
+    .eq("is_active", true)
+    .in("role", ["owner", "admin", "director"])
+    .limit(1)
+    .maybeSingle();
+
+  if (!membership) redirect("/dashboard");
+
+  const { data: duplicate } = await supabase
+    .from("subjects")
+    .select("id")
+    .eq("school_id", membership.school_id)
+    .ilike("name", name)
+    .limit(1)
+    .maybeSingle();
+
+  if (duplicate) redirect("/dashboard/classes?catalog=duplicate");
+
+  const { error } = await supabase.from("subjects").insert({
+    school_id: membership.school_id,
+    name,
+    code,
+    target_levels: targetLevels,
+    target_series: [],
+    coefficient: 1
+  });
+
+  if (error) redirect("/dashboard/classes?catalog=failed");
+
+  revalidatePath("/dashboard/classes");
+  revalidatePath("/dashboard/academic");
+  redirect("/dashboard/classes?catalog=created");
+}
+
 async function saveClassSubjectsAction(formData: FormData) {
   "use server";
 
@@ -92,7 +146,7 @@ async function saveClassSubjectsAction(formData: FormData) {
   redirect("/dashboard/classes?subjects=saved");
 }
 
-export default async function ClassesPage({ searchParams }: { searchParams: Promise<{ subjects?: string }> }) {
+export default async function ClassesPage({ searchParams }: { searchParams: Promise<{ subjects?: string; catalog?: string }> }) {
   const params = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -168,11 +222,41 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
         <div className="content">
           <div className="eyebrow" style={{ color: "var(--teal)" }}>Configuration pédagogique</div>
           <h1>Classes et niveaux</h1>
+          {params.catalog === "created" && <div className="setup-success" role="status">La matière a été ajoutée au catalogue de l’établissement. Vous pouvez maintenant l’affecter aux classes concernées.</div>}
+          {params.catalog === "duplicate" && <div className="form-error" role="alert">Une matière portant déjà ce nom existe dans cet établissement.</div>}
+          {params.catalog === "failed" && <div className="form-error" role="alert">La matière n’a pas pu être ajoutée. Vérifiez les informations et vos droits.</div>}
+          {params.catalog === "invalid" && <div className="form-error" role="alert">Saisissez un nom de matière et sélectionnez au moins un niveau.</div>}
           {params.subjects === "saved" && <div className="setup-success" role="status">Les matières de la classe ont été enregistrées.</div>}
           {params.subjects === "failed" && <div className="form-error" role="alert">Les affectations n’ont pas été enregistrées. Vérifiez vos droits et réessayez.</div>}
           {params.subjects === "invalid" && <div className="form-error" role="alert">La classe ou les matières sélectionnées ne sont pas valides.</div>}
           {catalogError && <div className="form-error">Le catalogue des matières n’a pas pu être chargé.</div>}
           <p className="muted">{school?.name ?? "Établissement"} · {school?.address ?? "Côte d’Ivoire"}</p>
+          {canManageSubjects && (
+            <section className="info-card" style={{ marginBottom: "20px" }}>
+              <h3>Ajouter une matière</h3>
+              <p className="muted">Créez une matière propre à cet établissement, puis choisissez les niveaux où elle pourra être affectée.</p>
+              <form action={createSubjectAction} style={{ display: "grid", gap: "12px", maxWidth: "620px" }}>
+                <label style={{ display: "grid", gap: "6px" }}>
+                  <span>Nom de la matière *</span>
+                  <input name="name" type="text" maxLength={100} required placeholder="Ex. : Arabe, Éducation islamique…" />
+                </label>
+                <label style={{ display: "grid", gap: "6px" }}>
+                  <span>Code (facultatif)</span>
+                  <input name="code" type="text" maxLength={16} placeholder="Ex. : ARA, EIS" />
+                </label>
+                <fieldset style={{ border: "1px solid var(--border, #ddd)", borderRadius: "10px", padding: "12px", display: "grid", gap: "8px" }}>
+                  <legend>Niveaux concernés *</legend>
+                  {Object.entries(levelLabels).filter(([key]) => ["preschool", "primary", "secondary"].includes(key)).map(([key, label]) => (
+                    <label key={key} style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                      <input type="checkbox" name="target_levels" value={key} />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                </fieldset>
+                <button className="primary-btn" type="submit">Ajouter au catalogue</button>
+              </form>
+            </section>
+          )}
           <div className="class-summary">
             <div className="class-summary-number">{classrooms?.length ?? 0}</div>
             <div><strong>Classes préparées</strong><p className="muted">Structure scolaire de référence, modifiable selon l’offre réelle de l’établissement.</p></div>
