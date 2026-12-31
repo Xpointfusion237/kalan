@@ -143,6 +143,7 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
   })).filter((group) => group.items.length > 0);
 
   const school = membership.schools as unknown as { name: string; address: string | null } | null;
+  const canManageSubjects = ["owner", "admin", "director"].includes(membership.role);
 
   return (
     <main className="dashboard">
@@ -197,7 +198,7 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
                         <small style={{ display: "block", marginTop: "8px", lineHeight: 1.5 }}>
                           {subjects.length ? `Matières : ${subjects.map((subject) => subject.name).join(" · ")}` : "Aucune matière affectée"}
                         </small>
-                        <details style={{ marginTop: "12px" }}>
+                        {canManageSubjects && <details style={{ marginTop: "12px" }}>
                           <summary style={{ cursor: "pointer", color: "var(--teal)", fontWeight: 600 }}>Configurer les matières</summary>
                           <form action={saveClassSubjectsAction} style={{ marginTop: "10px", display: "grid", gap: "8px" }}>
                             <input type="hidden" name="classroom_id" value={item.id} />
@@ -209,7 +210,7 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
                             ))}
                             <button className="primary-btn" type="submit" style={{ marginTop: "6px" }}>Enregistrer les matières</button>
                           </form>
-                        </details>
+                        </details>}
                       </div>
                     );
                   })}
