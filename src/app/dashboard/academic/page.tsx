@@ -72,6 +72,68 @@ async function createAcademicYearAction(formData: FormData) {
   redirect("/dashboard/academic?year=created");
 }
 
+async function updateAcademicYearAction(formData: FormData) {
+  "use server";
+
+  const yearId = String(formData.get("year_id") ?? "");
+  const name = String(formData.get("name") ?? "").trim();
+  const startsOn = String(formData.get("starts_on") ?? "");
+  const endsOn = String(formData.get("ends_on") ?? "");
+  const termDates = [1, 2, 3].map((n) => ({
+    id: String(formData.get(`term_${n}_id`) ?? ""),
+    name: ["1er trimestre", "2e trimestre", "3e trimestre"][n - 1],
+    starts_on: String(formData.get(`term_${n}_start`) ?? ""),
+    ends_on: String(formData.get(`term_${n}_end`) ?? ""),
+    position: n
+  }));
+
+  if (!yearId || !name || !startsOn || !endsOn || endsOn < startsOn ||
+      termDates.some((term) => !term.starts_on || !term.ends_on ||
+        term.ends_on < term.starts_on || term.starts_on < startsOn || term.ends_on > endsOn)) {
+    redirect("/dashboard/academic?year=invalid");
+  }
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/");
+
+  const { data: membership } = await supabase
+    .from("school_memberships")
+    .select("school_id")
+    .eq("user_id", user.id)
+    .eq("is_active", true)
+    .in("role", ["owner", "admin", "director", "secretary"])
+    .limit(1)
+    .maybeSingle();
+
+  if (!membership) redirect("/dashboard");
+
+  const { error } = await supabase.from("school_years")
+    .update({ name, starts_on: startsOn, ends_on: endsOn })
+    .eq("id", yearId)
+    .eq("school_id", membership.school_id);
+
+  if (error) {
+    console.error("KALAN academic year update failed:", error.code);
+    redirect("/dashboard/academic?year=failed");
+  }
+
+  for (const term of termDates) {
+    const { error: termError } = await supabase.from("school_terms")
+      .update({ name: term.name, starts_on: term.starts_on, ends_on: term.ends_on, position: term.position })
+      .eq("id", term.id)
+      .eq("school_year_id", yearId)
+      .eq("school_id", membership.school_id);
+    if (termError) {
+      console.error("KALAN term update failed:", termError.code);
+      redirect("/dashboard/academic?year=failed");
+    }
+  }
+
+  revalidatePath("/dashboard/academic");
+  redirect("/dashboard/academic?year=updated");
+}
+
 export default async function AcademicPage({
   searchParams
 }: {
@@ -145,6 +207,7 @@ export default async function AcademicPage({
           <p className="muted">{school?.name ?? "Établissement"} · {school?.address ?? "Côte d’Ivoire"}</p>
 
           {params.year === "created" && <div className="setup-success" role="status">La nouvelle année scolaire et ses trois trimestres ont été enregistrés. KALAN l’activera automatiquement à sa date de début.</div>}
+          {params.year === "updated" && <div className="setup-success" role="status">Les dates de l’année scolaire ont été mises à jour.</div>}{}
           {params.year === "invalid" && <div className="form-error" role="alert">Vérifiez le nom et les dates : chaque trimestre doit être compris dans les dates de l’année scolaire.</div>}
           {params.year === "failed" && <div className="form-error" role="alert">L’enregistrement n’a pas abouti. Vérifiez les dates et les droits de votre compte.</div>}
 
@@ -163,6 +226,21 @@ export default async function AcademicPage({
                   <span className="term-index">T{term.position}</span>
                 </div>)}
               </div>
+              {canManage && (terms ?? []).length === 3 && <form action={updateAcademicYearAction} className="setup-form">
+                <h4>Modifier les dates de cette année</h4>
+                <input type="hidden" name="year_id" value={year.id} />
+                <div className="setup-fields">
+                  <div className="field"><label htmlFor="active-year-name">Nom de l’année</label><input id="active-year-name" name="name" defaultValue={year.name} required maxLength={40} /></div>
+                  <div className="field"><label htmlFor="active-year-start">Date de début</label><input id="active-year-start" name="starts_on" type="date" defaultValue={year.starts_on} required /></div>
+                  <div className="field"><label htmlFor="active-year-end">Date de fin</label><input id="active-year-end" name="ends_on" type="date" defaultValue={year.ends_on} required /></div>
+                </div>
+                {(terms ?? []).map((term) => <div className="setup-fields" key={term.id}>
+                  <input type="hidden" name={`term_${term.position}_id`} value={term.id} />
+                  <div className="field"><label htmlFor={`active-term-${term.position}-start`}>{term.name} — début</label><input id={`active-term-${term.position}-start`} name={`term_${term.position}_start`} type="date" defaultValue={term.starts_on} required /></div>
+                  <div className="field"><label htmlFor={`active-term-${term.position}-end`}>Fin du trimestre</label><input id={`active-term-${term.position}-end`} name={`term_${term.position}_end`} type="date" defaultValue={term.ends_on} required /></div>
+                </div>)}
+                <button className="primary-btn" type="submit">Enregistrer les nouvelles dates</button>
+              </form>}
             </> : <p className="muted">Aucune année scolaire ne couvre la date du jour. Préparez la prochaine année ci-dessous avec les dates fixées par votre établissement.</p>}
             {!!years?.length && <div className="setup-hint">Années enregistrées : {years.map((item) => item.name).join(" · ")}</div>}
           </section>
