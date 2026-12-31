@@ -49,6 +49,7 @@ export default async function ClassesPage() {
         <p className="nav-label">Espace de travail</p>
         <Link className="nav-item" href="/dashboard">Vue générale</Link>
         <Link className="nav-item active" href="/dashboard/classes">Classes et niveaux</Link>
+        <Link className="nav-item" href="/dashboard/academic">Année et matières</Link>
         <span className="nav-item">Élèves</span>
         <span className="nav-item">Personnel</span>
         <span className="nav-item">Pédagogie</span>
