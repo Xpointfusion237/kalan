@@ -20,7 +20,6 @@ async function saveClassSubjectsAction(formData: FormData) {
   const requestedIds = [...new Set(formData.getAll("subject_ids").map(String))];
   if (!classroomId) redirect("/dashboard/classes?subjects=invalid");
 
-  const params = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/");
@@ -94,6 +93,7 @@ async function saveClassSubjectsAction(formData: FormData) {
 }
 
 export default async function ClassesPage({ searchParams }: { searchParams: Promise<{ subjects?: string }> }) {
+  const params = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/");
