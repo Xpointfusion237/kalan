@@ -94,7 +94,7 @@ export default async function TeachingPage({ searchParams }: {
         <Link className="nav-item" href="/dashboard">Vue générale</Link>
         <Link className="nav-item" href="/dashboard/classes">Classes et niveaux</Link>
         <Link className="nav-item" href="/dashboard/academic">Année et matières</Link>
-        <span className="nav-item">Élèves</span>
+        <Link className="nav-item" href="/dashboard/students">Élèves</Link>
         <Link className="nav-item" href="/dashboard/staff">Personnel</Link>
         <Link className="nav-item active" href="/dashboard/teaching">Enseignants et affectations</Link>
         <Link className="nav-item" href="/dashboard/timetable">Emploi du temps</Link>
