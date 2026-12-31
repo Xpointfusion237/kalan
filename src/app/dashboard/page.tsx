@@ -55,6 +55,7 @@ export default async function DashboardPage({
         <span className="nav-item active">Vue générale</span>
         <Link className="nav-item" href="/dashboard/classes">Classes et niveaux</Link>
         <Link className="nav-item" href="/dashboard/academic">Année et matières</Link>
+        <Link className="nav-item" href="/dashboard/attendance">Présences et absences</Link>
         <span className="nav-item">Élèves</span>
         <span className="nav-item">Personnel</span>
         <span className="nav-item">Pédagogie</span>
