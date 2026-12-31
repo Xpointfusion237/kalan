@@ -13,6 +13,38 @@ const levelLabels: Record<string, string> = {
 const levelOrder = ["preschool", "primary", "secondary", "other"];
 
 
+async function saveSchoolProfileAction(formData: FormData) {
+  "use server";
+  const schoolType = String(formData.get("school_type") ?? "");
+  const teachingProfile = String(formData.get("teaching_profile") ?? "");
+  const primaryProgram = String(formData.get("primary_program") ?? "");
+  const allowedClasses = ["CP1", "CP2", "CE1", "CE2", "CM1", "CM2"];
+  const programClasses = [...new Set(formData.getAll("primary_program_classes").map(String))]
+    .filter((name) => allowedClasses.includes(name));
+  if (!["general", "public", "private", "confessional"].includes(schoolType)
+    || !["standard", "franco_arab"].includes(teachingProfile)
+    || !["standard", "pnapas"].includes(primaryProgram)
+    || (primaryProgram === "pnapas" && programClasses.length === 0)) {
+    redirect("/dashboard/classes?profile=invalid");
+  }
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/");
+  const { data: membership } = await supabase.from("school_memberships")
+    .select("school_id, role").eq("user_id", user.id).eq("is_active", true)
+    .in("role", ["owner", "admin", "director"]).limit(1).maybeSingle();
+  if (!membership) redirect("/dashboard");
+  const { error } = await supabase.from("schools").update({
+    school_type: schoolType,
+    teaching_profile: teachingProfile,
+    primary_program: primaryProgram,
+    primary_program_classes: primaryProgram === "pnapas" ? programClasses : []
+  }).eq("id", membership.school_id);
+  if (error) redirect("/dashboard/classes?profile=failed");
+  revalidatePath("/dashboard/classes");
+  redirect("/dashboard/classes?profile=saved");
+}
+
 async function createSubjectAction(formData: FormData) {
   "use server";
 
@@ -146,7 +178,7 @@ async function saveClassSubjectsAction(formData: FormData) {
   redirect("/dashboard/classes?subjects=saved");
 }
 
-export default async function ClassesPage({ searchParams }: { searchParams: Promise<{ subjects?: string; catalog?: string }> }) {
+export default async function ClassesPage({ searchParams }: { searchParams: Promise<{ subjects?: string; catalog?: string; profile?: string }> }) {
   const params = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -154,7 +186,7 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
 
   const { data: membership } = await supabase
     .from("school_memberships")
-    .select("school_id, role, schools(name, address)")
+    .select("school_id, role, schools(name, address, school_type, teaching_profile, primary_program, primary_program_classes)")
     .eq("user_id", user.id)
     .eq("is_active", true)
     .limit(1)
@@ -172,7 +204,7 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
       .order("section"),
     supabase
       .from("class_subjects")
-      .select("classroom_id, subject:subjects(name, code)")
+      .select("classroom_id, subject_id, subject:subjects(name, code)")
       .eq("school_id", membership.school_id),
     supabase
       .from("subjects")
@@ -181,12 +213,12 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
       .order("name")
   ]);
 
-  const subjectsByClass = new Map<string, { name: string; code: string | null }[]>();
+  const subjectsByClass = new Map<string, { id: string; name: string; code: string | null }[]>();
   for (const row of classSubjects ?? []) {
     const subject = row.subject as unknown as { name: string; code: string | null } | null;
     if (!subject) continue;
     const current = subjectsByClass.get(row.classroom_id) ?? [];
-    current.push(subject);
+    current.push({ id: row.subject_id, ...subject });
     subjectsByClass.set(row.classroom_id, current);
   }
 
@@ -196,7 +228,7 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
     items: (classrooms ?? []).filter((item) => item.education_level === level)
   })).filter((group) => group.items.length > 0);
 
-  const school = membership.schools as unknown as { name: string; address: string | null } | null;
+  const school = membership.schools as unknown as { name: string; address: string | null; school_type: string; teaching_profile: string; primary_program: string; primary_program_classes: string[] } | null;
   const canManageSubjects = ["owner", "admin", "director"].includes(membership.role);
 
   return (
@@ -222,6 +254,9 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
         <div className="content">
           <div className="eyebrow" style={{ color: "var(--teal)" }}>Configuration pédagogique</div>
           <h1>Classes et niveaux</h1>
+          {params.profile === "saved" && <div className="setup-success" role="status">Le profil pédagogique de l’établissement a été enregistré.</div>}
+          {params.profile === "failed" && <div className="form-error" role="alert">Le profil pédagogique n’a pas pu être enregistré.</div>}
+          {params.profile === "invalid" && <div className="form-error" role="alert">Vérifiez le type d’établissement, le profil et les classes du programme.</div>}
           {params.catalog === "created" && <div className="setup-success" role="status">La matière a été ajoutée au catalogue de l’établissement. Vous pouvez maintenant l’affecter aux classes concernées.</div>}
           {params.catalog === "duplicate" && <div className="form-error" role="alert">Une matière portant déjà ce nom existe dans cet établissement.</div>}
           {params.catalog === "failed" && <div className="form-error" role="alert">La matière n’a pas pu être ajoutée. Vérifiez les informations et vos droits.</div>}
@@ -231,6 +266,43 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
           {params.subjects === "invalid" && <div className="form-error" role="alert">La classe ou les matières sélectionnées ne sont pas valides.</div>}
           {catalogError && <div className="form-error">Le catalogue des matières n’a pas pu être chargé.</div>}
           <p className="muted">{school?.name ?? "Établissement"} · {school?.address ?? "Côte d’Ivoire"}</p>
+          {canManageSubjects && (
+            <section className="info-card" style={{ marginBottom: "20px" }}>
+              <h3>Profil pédagogique de l’établissement</h3>
+              <p className="muted">Ces paramètres définissent le cadre pédagogique de l’école. Ils restent modifiables par la direction.</p>
+              <form action={saveSchoolProfileAction} style={{ display: "grid", gap: "12px", maxWidth: "620px" }}>
+                <label style={{ display: "grid", gap: "6px" }}>
+                  <span>Type d’établissement</span>
+                  <select name="school_type" defaultValue={school?.school_type ?? "general"}>
+                    <option value="general">Général</option><option value="public">Public</option>
+                    <option value="private">Privé</option><option value="confessional">Confessionnel</option>
+                  </select>
+                </label>
+                <label style={{ display: "grid", gap: "6px" }}>
+                  <span>Profil d’enseignement</span>
+                  <select name="teaching_profile" defaultValue={school?.teaching_profile ?? "standard"}>
+                    <option value="standard">Classique</option><option value="franco_arab">Franco-arabe</option>
+                  </select>
+                </label>
+                <label style={{ display: "grid", gap: "6px" }}>
+                  <span>Programme du primaire</span>
+                  <select name="primary_program" defaultValue={school?.primary_program ?? "standard"}>
+                    <option value="standard">Programme standard</option><option value="pnapas">PNAPAS</option>
+                  </select>
+                </label>
+                <fieldset style={{ border: "1px solid var(--border, #ddd)", borderRadius: "10px", padding: "12px", display: "grid", gap: "8px" }}>
+                  <legend>Classes concernées par le PNAPAS</legend>
+                  {["CP1", "CP2", "CE1", "CE2", "CM1", "CM2"].map((className) => (
+                    <label key={className} style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                      <input type="checkbox" name="primary_program_classes" value={className} defaultChecked={(school?.primary_program_classes ?? []).includes(className)} />
+                      <span>{className}</span>
+                    </label>
+                  ))}
+                </fieldset>
+                <button className="primary-btn" type="submit">Enregistrer le profil</button>
+              </form>
+            </section>
+          )}
           {canManageSubjects && (
             <section className="info-card" style={{ marginBottom: "20px" }}>
               <h3>Ajouter une matière</h3>
@@ -288,7 +360,7 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
                             <input type="hidden" name="classroom_id" value={item.id} />
                             {(catalog ?? []).filter((subject) => ((subject.target_levels ?? []) as string[]).includes(item.education_level)).map((subject) => (
                               <label key={subject.id} style={{ display: "flex", gap: "8px", alignItems: "flex-start", fontSize: "13px" }}>
-                                <input type="checkbox" name="subject_ids" value={subject.id} defaultChecked={subjects.some((assigned) => assigned.code === subject.code)} />
+                                <input type="checkbox" name="subject_ids" value={subject.id} defaultChecked={subjects.some((assigned) => assigned.id === subject.id)} />
                                 <span>{subject.name}{(subject.target_series ?? []).length > 0 ? <small style={{ display: "block", opacity: 0.7 }}>Séries indicatives : {subject.target_series.join(", ")}</small> : null}</span>
                               </label>
                             ))}
