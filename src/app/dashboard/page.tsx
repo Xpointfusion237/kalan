@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
@@ -52,6 +53,7 @@ export default async function DashboardPage({
         <div className="brand"><span className="brand-mark">K</span><span>KALAN</span></div>
         <p className="nav-label">Espace de travail</p>
         <span className="nav-item active">Vue générale</span>
+        <Link className="nav-item" href="/dashboard/classes">Classes et niveaux</Link>
         <span className="nav-item">Élèves</span>
         <span className="nav-item">Personnel</span>
         <span className="nav-item">Pédagogie</span>
