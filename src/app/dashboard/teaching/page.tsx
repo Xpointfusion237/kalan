@@ -1,5 +1,3 @@
-"use server";
-
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -70,7 +68,7 @@ export default async function TeachingPage({ searchParams }: {
   ]);
 
   const teacherMap = new Map((staff ?? []).map((person) => [person.id, person]));
-  const groups = new Map<string, { name: string; educationLevel: string; section: string | null; rows: typeof assignments }>();
+  const groups = new Map<string, { name: string; educationLevel: string; section: string | null; rows: NonNullable<typeof assignments> }>();
   for (const row of assignments ?? []) {
     const classroom = row.classroom as unknown as { name: string; education_level: string; section: string | null } | null;
     if (!classroom) continue;
