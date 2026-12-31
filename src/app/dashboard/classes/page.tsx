@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 const levelLabels: Record<string, string> = {
@@ -11,7 +12,88 @@ const levelLabels: Record<string, string> = {
 
 const levelOrder = ["preschool", "primary", "secondary", "other"];
 
-export default async function ClassesPage() {
+
+async function saveClassSubjectsAction(formData: FormData) {
+  "use server";
+
+  const classroomId = String(formData.get("classroom_id") ?? "");
+  const requestedIds = [...new Set(formData.getAll("subject_ids").map(String))];
+  if (!classroomId) redirect("/dashboard/classes?subjects=invalid");
+
+  const params = await searchParams;
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/");
+
+  const { data: membership } = await supabase
+    .from("school_memberships")
+    .select("school_id, role")
+    .eq("user_id", user.id)
+    .eq("is_active", true)
+    .in("role", ["owner", "admin", "director", "secretary"])
+    .limit(1)
+    .maybeSingle();
+
+  if (!membership) redirect("/dashboard");
+
+  const { data: classroom } = await supabase
+    .from("classrooms")
+    .select("id, education_level")
+    .eq("id", classroomId)
+    .eq("school_id", membership.school_id)
+    .maybeSingle();
+
+  if (!classroom) redirect("/dashboard/classes?subjects=invalid");
+
+  const { data: available } = await supabase
+    .from("subjects")
+    .select("id, target_levels")
+    .eq("school_id", membership.school_id);
+
+  const validIds = new Set((available ?? [])
+    .filter((subject) => ((subject.target_levels ?? []) as string[]).includes(classroom.education_level))
+    .map((subject) => subject.id));
+  const selectedIds = requestedIds.filter((id) => validIds.has(id));
+
+  const { data: existing, error: readError } = await supabase
+    .from("class_subjects")
+    .select("subject_id")
+    .eq("school_id", membership.school_id)
+    .eq("classroom_id", classroomId);
+
+  if (readError) redirect("/dashboard/classes?subjects=failed");
+
+  const existingIds = new Set((existing ?? []).map((row) => row.subject_id));
+  const selectedSet = new Set(selectedIds);
+  const additions = selectedIds.filter((id) => !existingIds.has(id));
+  const removals = [...existingIds].filter((id) => !selectedSet.has(id));
+
+  if (additions.length) {
+    const { error } = await supabase.from("class_subjects").insert(
+      additions.map((subjectId) => ({
+        school_id: membership.school_id,
+        classroom_id: classroomId,
+        subject_id: subjectId
+      }))
+    );
+    if (error) redirect("/dashboard/classes?subjects=failed");
+  }
+
+  if (removals.length) {
+    const { error } = await supabase.from("class_subjects")
+      .delete()
+      .eq("school_id", membership.school_id)
+      .eq("classroom_id", classroomId)
+      .in("subject_id", removals);
+    if (error) redirect("/dashboard/classes?subjects=failed");
+  }
+
+  revalidatePath("/dashboard/classes");
+  revalidatePath("/dashboard/academic");
+  redirect("/dashboard/classes?subjects=saved");
+}
+
+export default async function ClassesPage({ searchParams }: { searchParams: Promise<{ subjects?: string }> }) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/");
@@ -26,7 +108,7 @@ export default async function ClassesPage() {
 
   if (!membership) redirect("/dashboard");
 
-  const [{ data: classrooms, error }, { data: classSubjects, error: subjectsError }] = await Promise.all([
+  const [{ data: classrooms, error }, { data: classSubjects, error: subjectsError }, { data: catalog, error: catalogError }] = await Promise.all([
     supabase
       .from("classrooms")
       .select("id, name, education_level, section, capacity")
@@ -37,7 +119,12 @@ export default async function ClassesPage() {
     supabase
       .from("class_subjects")
       .select("classroom_id, subject:subjects(name, code)")
+      .eq("school_id", membership.school_id),
+    supabase
+      .from("subjects")
+      .select("id, name, code, target_levels, target_series")
       .eq("school_id", membership.school_id)
+      .order("name")
   ]);
 
   const subjectsByClass = new Map<string, { name: string; code: string | null }[]>();
@@ -80,6 +167,10 @@ export default async function ClassesPage() {
         <div className="content">
           <div className="eyebrow" style={{ color: "var(--teal)" }}>Configuration pédagogique</div>
           <h1>Classes et niveaux</h1>
+          {params.subjects === "saved" && <div className="setup-success" role="status">Les matières de la classe ont été enregistrées.</div>}
+          {params.subjects === "failed" && <div className="form-error" role="alert">Les affectations n’ont pas été enregistrées. Vérifiez vos droits et réessayez.</div>}
+          {params.subjects === "invalid" && <div className="form-error" role="alert">La classe ou les matières sélectionnées ne sont pas valides.</div>}
+          {catalogError && <div className="form-error">Le catalogue des matières n’a pas pu être chargé.</div>}
           <p className="muted">{school?.name ?? "Établissement"} · {school?.address ?? "Côte d’Ivoire"}</p>
           <div className="class-summary">
             <div className="class-summary-number">{classrooms?.length ?? 0}</div>
@@ -106,6 +197,19 @@ export default async function ClassesPage() {
                         <small style={{ display: "block", marginTop: "8px", lineHeight: 1.5 }}>
                           {subjects.length ? `Matières : ${subjects.map((subject) => subject.name).join(" · ")}` : "Aucune matière affectée"}
                         </small>
+                        <details style={{ marginTop: "12px" }}>
+                          <summary style={{ cursor: "pointer", color: "var(--teal)", fontWeight: 600 }}>Configurer les matières</summary>
+                          <form action={saveClassSubjectsAction} style={{ marginTop: "10px", display: "grid", gap: "8px" }}>
+                            <input type="hidden" name="classroom_id" value={item.id} />
+                            {(catalog ?? []).filter((subject) => ((subject.target_levels ?? []) as string[]).includes(item.education_level)).map((subject) => (
+                              <label key={subject.id} style={{ display: "flex", gap: "8px", alignItems: "flex-start", fontSize: "13px" }}>
+                                <input type="checkbox" name="subject_ids" value={subject.id} defaultChecked={subjects.some((assigned) => assigned.code === subject.code)} />
+                                <span>{subject.name}{(subject.target_series ?? []).length > 0 ? <small style={{ display: "block", opacity: 0.7 }}>Séries indicatives : {subject.target_series.join(", ")}</small> : null}</span>
+                              </label>
+                            ))}
+                            <button className="primary-btn" type="submit" style={{ marginTop: "6px" }}>Enregistrer les matières</button>
+                          </form>
+                        </details>
                       </div>
                     );
                   })}
