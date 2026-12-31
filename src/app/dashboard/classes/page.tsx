@@ -242,7 +242,7 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
         <Link className="nav-item" href="/dashboard/teaching">Enseignants et affectations</Link>
         <Link className="nav-item" href="/dashboard/timetable">Emploi du temps</Link>
         <Link className="nav-item" href="/dashboard/attendance">Présences et absences</Link>
-        <span className="nav-item">Élèves</span>
+        <Link className="nav-item" href="/dashboard/students">Élèves</Link>
         <span className="nav-item">Personnel</span>
         <span className="nav-item">Pédagogie</span>
         <span className="nav-item">Finances</span>
