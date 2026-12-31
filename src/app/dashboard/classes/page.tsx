@@ -240,6 +240,7 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
         <Link className="nav-item active" href="/dashboard/classes">Classes et niveaux</Link>
         <Link className="nav-item" href="/dashboard/academic">Année et matières</Link>
         <Link className="nav-item" href="/dashboard/teaching">Enseignants et affectations</Link>
+        <Link className="nav-item" href="/dashboard/timetable">Emploi du temps</Link>
         <span className="nav-item">Élèves</span>
         <span className="nav-item">Personnel</span>
         <span className="nav-item">Pédagogie</span>
