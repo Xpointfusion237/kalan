@@ -45,7 +45,7 @@ async function createStudentAction(formData: FormData) {
 
   const { error: enrollmentError } = await supabase.from("enrollments").insert({
     school_id: membership.school_id, student_id: student.id, school_year_id: year.id,
-    classroom_id: classroomId, enrolled_on: new Date().toISOString().slice(0, 10), status: "enrolled"
+    classroom_id: classroomId, status: "enrolled"
   });
   if (enrollmentError) {
     await supabase.from("students").delete().eq("id", student.id).eq("school_id", membership.school_id);
