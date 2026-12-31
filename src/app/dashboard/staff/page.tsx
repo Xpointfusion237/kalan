@@ -118,7 +118,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
             {!!staff?.length && <div className="term-list">
               {staff.map((person) => (
                 <div className="term-row" key={person.id}>
-                  <div><strong>{person.last_name} {person.first_name}</strong><span>{person.employee_number} · {person.job_title ?? "Fonction non renseignée"}{person.department ? " · " + person.department : ""}</span><span>{person.phone ?? "Téléphone non renseigné"}{person.email ? " · " + person.email : ""}</span></div>
+                  <div><strong><Link href={`/dashboard/staff/${person.id}`}>{person.last_name} {person.first_name}</Link></strong><span>{person.employee_number} · {person.job_title ?? "Fonction non renseignée"}{person.department ? " · " + person.department : ""}</span><span>{person.phone ?? "Téléphone non renseigné"}{person.email ? " · " + person.email : ""}</span><span><Link href={`/dashboard/staff/${person.id}`}>Ouvrir le dossier et les documents →</Link></span></div>
                   <span className="term-index">{person.status === "active" ? "Actif" : person.status === "on_leave" ? "En congé" : "Sorti"}</span>
                 </div>
               ))}
